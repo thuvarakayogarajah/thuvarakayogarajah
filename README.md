@@ -2,12 +2,6 @@
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="assets/dark/hero.gif"><img src="assets/light/hero.gif" width="100%" alt="Hi, I'm Thuvaraka: Junior Software Developer at Hamilton Medical, studying Computational and Data Science at FH Graubünden"></picture>
 
-<p align="center">
-<a href="https://www.linkedin.com/in/YOUR-LINKEDIN"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/dark/l-linkedin.svg"><img src="assets/light/l-linkedin.svg" height="34" alt="linkedin"></picture></a>
-<a href="mailto:YOUR@EMAIL.COM"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/dark/l-email.svg"><img src="assets/light/l-email.svg" height="34" alt="email"></picture></a>
-<a href="https://github.com/thuvarakayogarajah"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/dark/l-github.svg"><img src="assets/light/l-github.svg" height="34" alt="github"></picture></a>
-</p>
-
 <picture><source media="(prefers-color-scheme: dark)" srcset="assets/dark/now.svg"><img src="assets/light/now.svg" width="100%" alt="Now: writing my bachelor thesis, sharpening algorithms and learning more DevOps"></picture>
 <br><br>
 
@@ -18,20 +12,13 @@
 <picture><source media="(prefers-color-scheme: dark)" srcset="assets/dark/a2.svg"><img src="assets/light/a2.svg" width="32%" alt="Data scientist in training"></picture>
 <picture><source media="(prefers-color-scheme: dark)" srcset="assets/dark/a3.svg"><img src="assets/light/a3.svg" width="32%" alt="From law to code"></picture>
 </p>
-<br>
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="assets/dark/s02.svg"><img src="assets/light/s02.svg" width="100%" alt="Featured projects"></picture>
-
-<p align="center">
-<a href="https://github.com/thuvarakayogarajah/REPO"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/dark/p1.svg"><img src="assets/light/p1.svg" width="32%" alt="Hitsch Fan Quest"></picture></a>
-<picture><source media="(prefers-color-scheme: dark)" srcset="assets/dark/p2.svg"><img src="assets/light/p2.svg" width="32%" alt="Bachelor thesis"></picture>
-<picture><source media="(prefers-color-scheme: dark)" srcset="assets/dark/p3.svg"><img src="assets/light/p3.svg" width="32%" alt="Vaccine advisor (GSK Hackathon)"></picture>
+<p align="left">
+<a href="https://www.linkedin.com/in/YOUR-LINKEDIN"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/dark/l-linkedin.svg"><img src="assets/light/l-linkedin.svg" height="34" alt="linkedin"></picture></a>
+<a href="mailto:YOUR@EMAIL.COM"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/dark/l-email.svg"><img src="assets/light/l-email.svg" height="34" alt="email"></picture></a>
 </p>
-<br>
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="assets/dark/s03.svg"><img src="assets/light/s03.svg" width="100%" alt="Tools I work with"></picture>
-
-<picture><source media="(prefers-color-scheme: dark)" srcset="assets/dark/stack.svg"><img src="assets/light/stack.svg" width="100%" alt="Java, Spring Boot, MongoDB, REST APIs, Python, Pandas, NumPy, Jupyter, Docker, Git, IntelliJ IDEA, Notion"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/dark/stack.svg"><img src="assets/light/stack.svg" width="100%" alt="Tech stack: Backend (Java, Spring Boot, REST APIs, Maven, JUnit, Gradle), Databases (MongoDB, PostgreSQL, MySQL, SQLite, SQL, Redis), Data Science (Python, Pandas, NumPy, Matplotlib, Seaborn, Jupyter), Machine Learning (scikit-learn, PyTorch, TensorFlow, Keras, Hugging Face, R), DevOps (Docker, Kubernetes, GitHub Actions, Linux, Bash, Azure), Tools (Git, GitHub, IntelliJ IDEA, VS Code, Postman, Notion, Jira)"></picture>
 <br><br>
 
 <a href="https://www.linkedin.com/in/YOUR-LINKEDIN"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/dark/cta.svg"><img src="assets/light/cta.svg" width="100%" alt="Lights out and away we go."></picture></a>
