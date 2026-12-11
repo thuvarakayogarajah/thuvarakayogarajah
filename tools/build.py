@@ -26,7 +26,7 @@ ABOUT = [
 PROJECTS = [
     ("Hackathon 2026", "Hitsch Fan Quest", "Fan-experience prototype for the Spengler Cup, built with Team 1 at the Thinksport Datahack Challenge."),
     ("Bachelor thesis", "Thesis project", "Data science thesis together with an industry partner. Details coming soon."),
-    ("Next up", "Coming soon", " Building something amazing."),
+    ("GSK Hackathon", "Vaccine advisor", "Team-built tool that helps pharmacies give vaccine advice, based on BAG and Infovac guidelines."),
 ]
 
 STACK = {
@@ -56,23 +56,58 @@ LINKS = ["LinkedIn", "Email", "GitHub"]
 SECTIONS = {"s01": "About me", "s02": "Featured projects", "s03": "Tools I work with",
             "s04": "On repeat", "s05": "Building in public"}
 
-CTA_TITLE = "Let's build something together."
+CTA_TITLE = "Lights out and away we go."
 CTA_SUB = "Open to chats about backend, data science and sports analytics."
 
 # ───────────────────────── THEMES ─────────────────────────
+# Monochrome dither style · dark = white pixels on GitHub dark · light = black pixels on white
 THEMES = {
-    "light": dict(bg="#FBFAF8", card="#FFFFFF", ink="#16161D", muted="#6B6B78",
-                  line="#E7E5EE", chip="#F2F0F8", a1="#6A11CB", a2="#2575FC",
-                  k="#A626A4", s="#2E8B57", t="#C2410C"),
-    "dark": dict(bg="#0D1117", card="#161B22", ink="#E6EDF3", muted="#8B949E",
-                 line="#30363D", chip="#1F2630", a1="#A78BFA", a2="#60A5FA",
-                 k="#F472B6", s="#86EFAC", t="#FDBA74"),
+    "light": dict(bg="#FFFFFF", card="#FFFFFF", ink="#111111", muted="#6B6B6B", line="#D4D4D4", chip="#F4F4F4"),
+    "dark": dict(bg="#0D1117", card="#0D1117", ink="#FFFFFF", muted="#8B8F96", line="#30363D", chip="#161B22"),
 }
-SANS = "'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif"
-MONO = "'SF Mono', 'Cascadia Code', Consolas, 'Liberation Mono', monospace"
+SANS = "SG, 'Segoe UI', -apple-system, 'Helvetica Neue', Arial, sans-serif"
+MONO = "SM, 'SF Mono', Consolas, 'Liberation Mono', monospace"
+DOTO = "Doto, SM, monospace"
+
+import base64
+import io
+import math
+import random
+import re
+
+# Fonts are embedded (subset per graphic), because GitHub does not load web fonts inside images.
+FONT_DIR = Path(__file__).resolve().parent / "fonts"
+FONTS = {  # css class -> list of (family, weight, file)
+    "sans": [("SG", 300, "space-grotesk-latin-300-normal.woff2"), ("SG", 400, "space-grotesk-latin-400-normal.woff2")],
+    "mono": [("SM", 400, "space-mono-latin-400-normal.woff2"), ("SM", 700, "space-mono-latin-700-normal.woff2")],
+    "doto": [("Doto", 900, "doto-latin-900-normal.woff2")],
+}
+
+
+def font_faces(body):
+    from fontTools import subset
+    from fontTools.ttLib import TTFont
+    chars = set(re.sub(r"<[^>]+>", "", body)) | set(" ")
+    chars = {ch for ch in chars if ch.isprintable()}
+    import html as _h
+    chars |= set(_h.unescape("".join(re.findall(r">([^<]+)<", body))))
+    css = ""
+    for cls, faces in FONTS.items():
+        if f'class="{cls}"' not in body:
+            continue
+        for fam, wt, fn in faces:
+            f = TTFont(FONT_DIR / fn)
+            opt = subset.Options(); opt.flavor = "woff2"; opt.layout_features = ["*"]
+            sub = subset.Subsetter(opt); sub.populate(text="".join(sorted(chars))); sub.subset(f)
+            buf = io.BytesIO(); f.flavor = "woff2"; f.save(buf)
+            b64 = base64.b64encode(buf.getvalue()).decode()
+            css += f"@font-face{{font-family:{fam};font-weight:{wt};src:url(data:font/woff2;base64,{b64}) format('woff2')}}"
+    return css
+
 
 def e(s):
     return escape(s, quote=True)
+
 
 def wrap(text, n):
     lines, cur = [], ""
@@ -83,89 +118,109 @@ def wrap(text, n):
             cur = f"{cur} {w}".strip()
     return lines + ([cur] if cur else [])
 
+
+# dither densities on a 4×4 grid (pixel coordinates that are "on")
+DITHER = {
+    1: [(0, 0)],
+    2: [(0, 0), (2, 2)],
+    3: [(0, 0), (2, 0), (0, 2), (2, 2)],
+    4: [(x, y) for x in range(4) for y in range(4) if (x + y) % 2 == 0],
+    5: [(x, y) for x in range(4) for y in range(4) if (x + y) % 2 == 0] + [(1, 1), (3, 3), (1, 3), (3, 1)],
+}
+
+
 def svg(w, h, body, c):
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}">'
-            f'<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">'
-            f'<stop offset="0" stop-color="{c["a1"]}"/><stop offset="1" stop-color="{c["a2"]}"/></linearGradient>'
-            f'<style>.sans{{font-family:{SANS}}}.mono{{font-family:{MONO}}}</style></defs>{body}</svg>')
+    pats = "".join(
+        f'<pattern id="d{k}" width="4" height="4" patternUnits="userSpaceOnUse">'
+        + "".join(f'<rect x="{x}" y="{y}" width="1" height="1" fill="{c["ink"]}"/>' for x, y in pts)
+        + "</pattern>" for k, pts in DITHER.items())
+    css = (font_faces(body) + f".sans{{font-family:{SANS}}}.mono{{font-family:{MONO}}}.doto{{font-family:{DOTO};font-weight:900}}"
+           "@keyframes blink{0%,49%{opacity:1}50%,100%{opacity:0}}.cur{animation:blink 1.1s step-end infinite}"
+           "@keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}"
+           "@keyframes flick{0%,100%{opacity:1}45%{opacity:.35}55%{opacity:.9}}.fl{animation:flick 2.4s steps(4) infinite}")
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" shape-rendering="crispEdges">'
+            f'<defs>{pats}<style>{css}</style></defs>{body}</svg>')
+
+
+def fade(x, y, w, h, up=True, levels=(1, 2, 3, 4)):
+    """Dithered gradient made of hard density bands (no blur) — the pixel look."""
+    n = len(levels); bh = h / n
+    out = ""
+    for i, k in enumerate(levels):
+        by = y + h - (i + 1) * bh if up else y + i * bh
+        out += f'<rect x="{x}" y="{by:.0f}" width="{w}" height="{bh+1:.0f}" fill="url(#d{k})"/>'
+    return out
+
+
+def frame(W, H, c, rx=0):
+    return f'<rect x=".5" y=".5" width="{W-1}" height="{H-1}" rx="{rx}" fill="{c["card"]}" stroke="{c["line"]}"/>'
+
+
+def corners(W, H, c, s=10):
+    """Little viewfinder corners, drawn as pixels."""
+    p = f'fill="{c["ink"]}"'
+    return (f'<rect x="0" y="0" width="{s}" height="2" {p}/><rect x="0" y="0" width="2" height="{s}" {p}/>'
+            f'<rect x="{W-s}" y="0" width="{s}" height="2" {p}/><rect x="{W-2}" y="0" width="2" height="{s}" {p}/>'
+            f'<rect x="0" y="{H-2}" width="{s}" height="2" {p}/><rect x="0" y="{H-s}" width="2" height="{s}" {p}/>'
+            f'<rect x="{W-s}" y="{H-2}" width="{s}" height="2" {p}/><rect x="{W-2}" y="{H-s}" width="2" height="{s}" {p}/>')
+
+
+def rays(cx, cy, n, r0, r1, c, seed=1, dur=40):
+    """Dotted rays around a point, slowly turning — echoes the hero burst."""
+    rnd = random.Random(seed)
+    out = f'<g style="transform-origin:{cx}px {cy}px;animation:spin {dur}s linear infinite">'
+    for i in range(n):
+        a = i / n * 2 * math.pi + rnd.uniform(-0.05, 0.05)
+        ln = r1 * rnd.uniform(0.45, 1)
+        x0, y0 = cx + r0 * math.cos(a), cy + r0 * math.sin(a)
+        x1, y1 = cx + ln * math.cos(a), cy + ln * math.sin(a)
+        out += (f'<line x1="{x0:.0f}" y1="{y0:.0f}" x2="{x1:.0f}" y2="{y1:.0f}" stroke="{c["ink"]}" stroke-width="1.6" '
+                f'stroke-dasharray="1.6 {rnd.choice([3, 4, 5])}" opacity="{rnd.uniform(0.35, 1):.2f}"/>')
+    return out + "</g>"
+
 
 # ───────────────────────── GRAPHICS ─────────────────────────
 def hero(c):
+    """Static fallback (the README uses the animated hero.gif)."""
     W, H = 1280, 440
-    code = [
-        [("@RestController", c["t"])],
-        [("public class ", c["k"]), (NICK, c["ink"]), (" {", c["muted"])],
-        [("  String ", c["k"]), ("role  ", c["ink"]), ("= ", c["muted"]), ('"Backend Dev"', c["s"]), (";", c["muted"])],
-        [("  String ", c["k"]), ("study ", c["ink"]), ("= ", c["muted"]), ('"Data Science"', c["s"]), (";", c["muted"])],
-        [("  String ", c["k"]), ("base  ", c["ink"]), ("= ", c["muted"]), ('" Switzerland"', c["s"]), (";", c["muted"])],
-        [("  int ", c["k"]), ("languages ", c["ink"]), ("= ", c["muted"]), ("4", c["t"]), (";", c["muted"])],
-        [("}", c["muted"])],
-    ]
-    code_svg = ""
-    for i, line in enumerate(code):
-        spans = "".join(f'<tspan fill="{col}">{e(t)}</tspan>' for t, col in line)
-        code_svg += f'<text x="790" y="{180 + i*30}" class="mono" font-size="17" xml:space="preserve">{spans}</text>'
-    body = f'''
-<style>
-@keyframes f1{{0%,100%{{transform:translate(0,0)}}50%{{transform:translate(40px,25px)}}}}
-@keyframes f2{{0%,100%{{transform:translate(0,0)}}50%{{transform:translate(-35px,-20px)}}}}
-@keyframes blink{{0%,49%{{opacity:1}}50%,100%{{opacity:0}}}}
-@keyframes up{{from{{opacity:0;transform:translateY(12px)}}to{{opacity:1;transform:none}}}}
-.o1{{animation:f1 9s ease-in-out infinite}}.o2{{animation:f2 11s ease-in-out infinite}}
-.cur{{animation:blink 1.1s step-end infinite}}
-.u1{{animation:up .8s ease-out both}}.u2{{animation:up .8s .15s ease-out both}}.u3{{animation:up .8s .3s ease-out both}}
-</style>
-<clipPath id="clip"><rect width="{W}" height="{H}" rx="28"/></clipPath>
-<g clip-path="url(#clip)">
-  <rect width="{W}" height="{H}" fill="{c["bg"]}"/>
-  <circle class="o1" cx="1120" cy="60" r="220" fill="{c["a2"]}" opacity=".16"/>
-  <circle class="o2" cx="640" cy="440" r="200" fill="{c["a1"]}" opacity=".13"/>
-  <g opacity=".5" stroke="{c["line"]}">{"".join(f'<line x1="{x}" y1="0" x2="{x}" y2="{H}"/>' for x in range(0, W, 64))}</g>
-</g>
-<rect x=".5" y=".5" width="{W-1}" height="{H-1}" rx="28" fill="none" stroke="{c["line"]}"/>
-<g class="u1"><text x="72" y="112" class="mono" font-size="18" fill="{c["a2"]}">// hello, world</text></g>
-<g class="u2"><text x="68" y="190" class="sans" font-size="60" font-weight="700" fill="{c["ink"]}">Hi, I'm <tspan fill="url(#g)">{e(NAME)}</tspan></text></g>
-<g class="u3">
-  <text x="72" y="252" class="sans" font-size="23" fill="{c["ink"]}">{e(ROLE)}</text>
-  <text x="72" y="288" class="sans" font-size="21" fill="{c["muted"]}">{e(STUDY)}</text>
-  <rect x="72" y="326" width="{len(PLACE)*10 + 56}" height="40" rx="20" fill="{c["chip"]}" stroke="{c["line"]}"/>
-  <circle cx="96" cy="346" r="6" fill="url(#g)"/>
-  <text x="112" y="352" class="sans" font-size="16" fill="{c["ink"]}">{e(PLACE)}</text>
-</g>
-<rect x="760" y="96" width="452" height="290" rx="18" fill="{c["card"]}" stroke="{c["line"]}"/>
-<circle cx="788" cy="124" r="6" fill="#FF5F57"/><circle cx="808" cy="124" r="6" fill="#FEBC2E"/><circle cx="828" cy="124" r="6" fill="#28C840"/>
-<text x="1184" y="129" text-anchor="end" class="mono" font-size="13" fill="{c["muted"]}">{e(NICK)}.java</text>
-<line x1="760" y1="146" x2="1212" y2="146" stroke="{c["line"]}"/>
-{code_svg}
-<rect class="cur" x="806" y="362" width="10" height="20" fill="{c["a2"]}"/>
-'''
+    body = (f'<rect width="{W}" height="{H}" fill="{c["bg"]}"/>' + rays(975, 222, 90, 70, 200, c)
+            + f'<text x="72" y="118" class="mono" font-size="15" letter-spacing="2" fill="{c["muted"]}">// HELLO, WORLD</text>'
+            + f'<text x="68" y="196" class="sans" font-size="56" font-weight="300" fill="{c["ink"]}">Hi, I\'m </text><text x="300" y="196" class="doto" font-size="60" fill="{c["ink"]}">{e(NAME)}</text>'
+            + f'<text x="72" y="254" class="sans" font-size="22" fill="{c["ink"]}">{e(ROLE)}</text>'
+            + f'<text x="72" y="288" class="sans" font-size="20" fill="{c["muted"]}">{e(STUDY)}</text>')
     return svg(W, H, body, c)
+
 
 def section(title, num, c):
     W, H = 1280, 96
-    body = f'''<text x="4" y="62" class="mono" font-size="18" fill="{c["a2"]}">{num}</text>
-<text x="52" y="64" class="sans" font-size="34" font-weight="700" fill="{c["ink"]}">{e(title)}</text>
-<rect x="4" y="84" width="1272" height="1" fill="{c["line"]}"/><rect x="4" y="83" width="120" height="3" rx="1.5" fill="url(#g)"/>'''
+    body = (f'<text x="0" y="62" class="mono" font-size="15" letter-spacing="1" fill="{c["muted"]}">[{num}]</text>'
+            f'<text x="62" y="64" class="doto" font-size="34" fill="{c["ink"]}">{e(title)}</text>'
+            f'<line x1="0" y1="84" x2="{W}" y2="84" stroke="{c["ink"]}" stroke-width="1" stroke-dasharray="1 5" opacity=".6"/>'
+            f'<rect x="0" y="82" width="6" height="5" fill="{c["ink"]}">'
+            f'<animate attributeName="x" values="0;{W-6}" dur="6s" repeatCount="indefinite"/></rect>')
     return svg(W, H, body, c)
 
-def card(kicker, title, text, c, big=False):
+
+def card(kicker, title, text, c, big=False, idx=0):
     W, H = 412, 300
     lines = wrap(text, 38)
-    desc = "".join(f'<text x="32" y="{176 + i*28}" class="sans" font-size="18" fill="{c["muted"]}">{e(l)}</text>' for i, l in enumerate(lines))
-    body = f'''<rect x=".5" y=".5" width="{W-1}" height="{H-1}" rx="22" fill="{c["card"]}" stroke="{c["line"]}"/>
-<rect x="32" y="36" width="{len(kicker)*9 + 28}" height="30" rx="15" fill="{c["chip"]}"/>
-<text x="46" y="56" class="mono" font-size="14" fill="{c["a2"]}">{e(kicker)}</text>
-<text x="32" y="128" class="sans" font-size="{30 if big else 26}" font-weight="700" fill="{c["ink"]}">{e(title)}</text>
-<rect x="32" y="146" width="44" height="3" rx="1.5" fill="url(#g)"/>{desc}'''
+    desc = "".join(f'<text x="32" y="{176 + i*26}" class="sans" font-size="17" fill="{c["muted"]}">{e(l)}</text>' for i, l in enumerate(lines))
+    lv = [(1, 2, 3), (1, 2, 3, 4), (1, 1, 2, 3)][idx % 3]
+    body = (frame(W, H, c) + fade(1, H - 58, W - 2, 56, levels=lv) + corners(W, H, c)
+            + f'<rect x="32" y="36" width="8" height="8" fill="{c["ink"]}" class="fl"/>'
+            + f'<text x="50" y="45" class="mono" font-size="13" letter-spacing="1.5" fill="{c["ink"]}">{e(kicker.upper())}</text>'
+            + f'<text x="32" y="122" class="sans" font-size="{30 if big else 26}" font-weight="300" fill="{c["ink"]}">{e(title)}</text>'
+            + f'<line x1="32" y1="142" x2="{W-32}" y2="142" stroke="{c["ink"]}" stroke-dasharray="1 4" opacity=".5"/>' + desc)
     return svg(W, H, body, c)
 
+
 def now(c):
-    W, H = 1280, 96
-    body = f'''<style>@keyframes p{{0%,100%{{opacity:1}}50%{{opacity:.25}}}}.p{{animation:p 1.6s ease-in-out infinite}}</style>
-<rect x=".5" y=".5" width="{W-1}" height="{H-1}" rx="20" fill="{c["card"]}" stroke="{c["line"]}"/>
-<circle class="p" cx="44" cy="48" r="8" fill="#22C55E"/>
-<text x="68" y="55" class="sans" font-size="21" fill="{c["ink"]}">{e(NOW)}</text>'''
+    W, H = 1280, 84
+    body = (frame(W, H, c) + fade(W - 360, 1, 359, H - 2, up=False, levels=(3, 2, 1)) + corners(W, H, c)
+            + f'<rect x="32" y="36" width="12" height="12" fill="{c["ink"]}" class="cur"/>'
+            + f'<text x="60" y="48" class="mono" font-size="17" fill="{c["ink"]}">{e(NOW)}</text>')
     return svg(W, H, body, c)
+
 
 def stack(c):
     W, gap, cols = 1280, 22, 3
@@ -174,37 +229,43 @@ def stack(c):
     out, y0 = "", 0
     for r in range(0, len(groups), cols):
         row = groups[r:r + cols]
-        H = 104 + max(len(t) for _, t in row) * 64 + 24
+        H = 104 + max(len(t) for _, t in row) * 60 + 24
         for i, (group, tools) in enumerate(row):
             x, n = i * (cw + gap), r + i + 1
-            out += (f'<rect x="{x+.5}" y="{y0+.5}" width="{cw-1}" height="{H-1}" rx="22" fill="{c["card"]}" stroke="{c["line"]}"/>'
-                    f'<text x="{x+30}" y="{y0+52}" class="mono" font-size="14" fill="{c["a2"]}">{n:02d}</text>'
-                    f'<text x="{x+62}" y="{y0+53}" class="sans" font-size="22" font-weight="700" fill="{c["ink"]}">{e(group)}</text>'
-                    f'<rect x="{x+30}" y="{y0+70}" width="44" height="3" rx="1.5" fill="url(#g)"/>')
-            for j, (name, mono, col) in enumerate(tools):
-                y = y0 + 98 + j * 64
-                out += (f'<rect x="{x+30}" y="{y}" width="44" height="44" rx="12" fill="{col}"/>'
-                        f'<text x="{x+52}" y="{y+28}" text-anchor="middle" class="mono" font-size="16" font-weight="700" fill="#FFFFFF">{e(mono)}</text>'
-                        f'<text x="{x+92}" y="{y+29}" class="sans" font-size="19" fill="{c["ink"]}">{e(name)}</text>')
-                if j < len(tools) - 1:
-                    out += f'<rect x="{x+92}" y="{y+54}" width="{cw-122}" height="1" fill="{c["line"]}"/>'
+            out += (f'<rect x="{x+.5}" y="{y0+.5}" width="{cw-1}" height="{H-1}" fill="{c["card"]}" stroke="{c["line"]}"/>'
+                    f'<g transform="translate({x},{y0})">{corners(cw, H, c, 8)}</g>'
+                    f'<text x="{x+28}" y="{y0+50}" class="mono" font-size="13" fill="{c["muted"]}">[{n:02d}]</text>'
+                    f'<text x="{x+72}" y="{y0+51}" class="sans" font-size="21" font-weight="300" fill="{c["ink"]}">{e(group)}</text>'
+                    f'<line x1="{x+28}" y1="{y0+70}" x2="{x+cw-28}" y2="{y0+70}" stroke="{c["ink"]}" stroke-dasharray="1 4" opacity=".5"/>')
+            for j, (name, mono, _col) in enumerate(tools):
+                y = y0 + 92 + j * 60
+                out += (f'<rect x="{x+28.5}" y="{y+.5}" width="40" height="40" fill="url(#d{2 + (j % 2)})" stroke="{c["ink"]}" stroke-opacity=".7"/>'
+                        f'<rect x="{x+36}" y="{y+12}" width="25" height="17" fill="{c["card"]}"/>'
+                        f'<text x="{x+48.5}" y="{y+26}" text-anchor="middle" class="mono" font-size="13" font-weight="700" fill="{c["ink"]}">{e(mono)}</text>'
+                        f'<text x="{x+86}" y="{y+26}" class="sans" font-size="17" fill="{c["ink"]}">{e(name)}</text>')
         y0 += H + gap
     return svg(W, y0 - gap, out, c)
 
+
 def pill(label, c):
-    W, H = len(label) * 10 + 48, 40
-    body = f'''<rect x=".5" y=".5" width="{W-1}" height="{H-1}" rx="20" fill="{c["card"]}" stroke="{c["line"]}"/>
-<text x="{W/2}" y="26" text-anchor="middle" class="sans" font-size="16" font-weight="600" fill="{c["ink"]}">{e(label)}</text>'''
+    W, H = len(label) * 10 + 56, 36
+    body = (frame(W, H, c) + corners(W, H, c, 6)
+            + f'<rect x="16" y="15" width="6" height="6" fill="{c["ink"]}" class="fl"/>'
+            + f'<text x="{W/2 + 8}" y="23" text-anchor="middle" class="mono" font-size="13" letter-spacing="1.5" fill="{c["ink"]}">{e(label.upper())}</text>')
     return svg(W, H, body, c)
 
+
 def cta(c):
-    W, H = 1280, 200
-    body = f'''<linearGradient id="cg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6A11CB"/><stop offset="1" stop-color="#2575FC"/></linearGradient>
-<rect width="{W}" height="{H}" rx="28" fill="url(#cg)"/>
-<circle cx="1180" cy="20" r="120" fill="#fff" opacity=".08"/><circle cx="1060" cy="210" r="90" fill="#fff" opacity=".08"/>
-<text x="64" y="96" class="sans" font-size="40" font-weight="700" fill="#fff">{e(CTA_TITLE)}</text>
-<text x="64" y="140" class="sans" font-size="21" fill="#fff" opacity=".85">{e(CTA_SUB)}</text>'''
+    W, H = 1280, 220
+    body = (frame(W, H, c) + corners(W, H, c)
+            + f'<clipPath id="ctc"><rect x="1" y="1" width="{W-2}" height="{H-2}"/></clipPath><g clip-path="url(#ctc)">'
+            + rays(1080, 110, 120, 46, 260, c, seed=7, dur=60) + '</g>'
+            + f'<circle cx="1080" cy="110" r="44" fill="{c["card"]}"/>'
+            + f'<text x="64" y="102" class="doto" font-size="42" fill="{c["ink"]}">{e(CTA_TITLE)}</text>'
+            + f'<text x="64" y="144" class="mono" font-size="16" fill="{c["muted"]}">{e(CTA_SUB)}</text>'
+            + f'<rect x="64" y="166" width="10" height="16" fill="{c["ink"]}" class="cur"/>')
     return svg(W, H, body, c)
+
 
 # ───────────────────────── BUILD ─────────────────────────
 def main():
@@ -212,17 +273,21 @@ def main():
         d = OUT / theme
         d.mkdir(parents=True, exist_ok=True)
         files = {"hero.svg": hero(c), "now.svg": now(c), "stack.svg": stack(c), "cta.svg": cta(c)}
+        for old in ("hero-planes.svg",):
+            if (d / old).exists():
+                (d / old).unlink()
         for i, (k, t) in enumerate(SECTIONS.items(), 1):
             files[f"{k}.svg"] = section(t, f"{i:02d}", c)
         for i, (n, t, x) in enumerate(ABOUT, 1):
-            files[f"a{i}.svg"] = card(n, t, x, c)
+            files[f"a{i}.svg"] = card(n, t, x, c, idx=i)
         for i, (k, t, x) in enumerate(PROJECTS, 1):
-            files[f"p{i}.svg"] = card(k, t, x, c, big=True)
+            files[f"p{i}.svg"] = card(k, t, x, c, big=True, idx=i + 3)
         for l in LINKS:
             files[f"l-{l.lower()}.svg"] = pill(l, c)
         for name, content in files.items():
             (d / name).write_text(content, encoding="utf-8")
     print(f"Built graphics into {OUT}")
+
 
 if __name__ == "__main__":
     main()
